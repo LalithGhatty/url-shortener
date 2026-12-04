@@ -1,4 +1,36 @@
 package com.example.url_shortener.service;
 
+import com.example.url_shortener.entity.Url;
+import com.example.url_shortener.repository.UrlRepository;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+
+@Service
 public class UrlService {
+    private final UrlRepository urlRepository;
+
+    public UrlService(UrlRepository urlRepository) {
+        this.urlRepository = urlRepository;
+    }
+
+    private String generateShortCode() {
+        String shortCode;
+        do {
+            shortCode = UUID.randomUUID().toString().substring(0, 8);
+        }
+        while (urlRepository.existsByShortCode(shortCode));
+        return shortCode;
+    }
+    public Url createShortUrl(String originalUrl){
+        String shortCode = generateShortCode();
+        Url url = new Url();
+        url.setOriginalUrl(originalUrl);
+        url.setShortCode(shortCode);
+        url.setCreatedAt(LocalDateTime.now());
+        url.setClickCount(0L);
+        return urlRepository.save(url);
+    }
 }
