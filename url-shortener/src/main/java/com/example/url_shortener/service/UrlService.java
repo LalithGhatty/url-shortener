@@ -33,4 +33,11 @@ public class UrlService {
         url.setClickCount(0L);
         return urlRepository.save(url);
     }
+    public Url getByShortCode(String shortCode){
+        Url url =  urlRepository.findByShortCode(shortCode).orElseThrow(() ->
+                new RuntimeException("Short URL Not Found"));
+        url.setClickCount(url.getClickCount()+1);
+        return urlRepository.save(url);
+
+    }
 }
