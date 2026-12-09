@@ -1,9 +1,12 @@
 package com.example.url_shortener.service;
 
 import com.example.url_shortener.entity.Url;
+import com.example.url_shortener.exception.UrlNotFoundException;
 import com.example.url_shortener.repository.UrlRepository;
 import org.springframework.stereotype.Service;
+import com.example.url_shortener.exception.UrlNotFoundException;
 
+import java.net.URL;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -35,7 +38,7 @@ public class UrlService {
     }
     public Url getByShortCode(String shortCode){
         Url url =  urlRepository.findByShortCode(shortCode).orElseThrow(() ->
-                new RuntimeException("Short URL Not Found"));
+                new UrlNotFoundException("Short URL Not Found"));
         url.setClickCount(url.getClickCount()+1);
         return urlRepository.save(url);
 
