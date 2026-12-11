@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.http.HttpStatus;
 import com.example.url_shortener.dto.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import com.example.url_shortener.exception.UrlExpiredException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,5 +35,11 @@ public class GlobalExceptionHandler {
         Map<String,String> errors = new HashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error -> errors.put(error.getField(),error.getDefaultMessage()));
         return new ResponseEntity<>(errors,HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(UrlExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleUrlExpired(UrlExpiredException ex){
+        ErrorResponse error = new ErrorResponse(ex.getMessage(),HttpStatus.GONE.value());
+        return new ResponseEntity<>(error,HttpStatus.GONE);
     }
 }

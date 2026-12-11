@@ -20,7 +20,7 @@ public class UrlController {
    }
    @PostMapping
     public UrlResponse createShortUrl(@Valid @RequestBody UrlRequest request) {
-       Url url = urlService.createShortUrl(request.getOriginalUrl());
+       Url url = urlService.createShortUrl(request.getOriginalUrl(), request.getExpiryInHours());
        String shortUrl = "http://localhost:8080/api/urls/" + url.getShortCode();
        return new UrlResponse(url.getOriginalUrl(), url.getShortCode(), shortUrl);
    }

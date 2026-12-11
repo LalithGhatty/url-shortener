@@ -1,10 +1,12 @@
 package com.example.url_shortener.service;
 
 import com.example.url_shortener.entity.Url;
+import com.example.url_shortener.exception.UrlExpiredException;
 import com.example.url_shortener.exception.UrlNotFoundException;
 import com.example.url_shortener.repository.UrlRepository;
 import org.springframework.stereotype.Service;
 import com.example.url_shortener.exception.UrlNotFoundException;
+
 
 import java.net.URL;
 import java.time.LocalDateTime;
@@ -27,12 +29,15 @@ public class UrlService {
         while (urlRepository.existsByShortCode(shortCode));
         return shortCode;
     }
-    public Url createShortUrl(String originalUrl){
+    public Url createShortUrl(String originalUrl,Long expiryHours){
         String shortCode = generateShortCode();
         Url url = new Url();
         url.setOriginalUrl(originalUrl);
         url.setShortCode(shortCode);
         url.setCreatedAt(LocalDateTime.now());
+        if(expiryHours != null){
+            url.setExpiresAt(LocalDateTime.now().plusHours(expiryHours));
+        }
         url.setClickCount(0L);
         return urlRepository.save(url);
     }
@@ -40,6 +45,9 @@ public class UrlService {
         Url url =  urlRepository.findByShortCode(shortCode).orElseThrow(() ->
                 new UrlNotFoundException("Short URL Not Found"));
         url.setClickCount(url.getClickCount()+1);
+        if(url.getExpiresAt() != null && LocalDateTime.now().isAfter(url.getExpiresAt())){
+            throw new UrlExpiredException("Short URL has expired");
+        }
         return urlRepository.save(url);
 
     }
