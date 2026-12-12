@@ -1,5 +1,6 @@
 package com.example.url_shortener.service;
 
+import com.example.url_shortener.dto.UrlStatsResponse;
 import com.example.url_shortener.entity.Url;
 import com.example.url_shortener.exception.UrlExpiredException;
 import com.example.url_shortener.exception.UrlNotFoundException;
@@ -49,6 +50,9 @@ public class UrlService {
             throw new UrlExpiredException("Short URL has expired");
         }
         return urlRepository.save(url);
-
+    }
+    public UrlStatsResponse getUrlStats(String shortCode){
+        Url url = urlRepository.findByShortCode(shortCode).orElseThrow(() -> new UrlNotFoundException("Short URL Not Found"));
+        return new UrlStatsResponse(url.getOriginalUrl(),url.getShortCode(),url.getClickCount(),url.getCreatedAt(),url.getExpiresAt());
     }
 }
