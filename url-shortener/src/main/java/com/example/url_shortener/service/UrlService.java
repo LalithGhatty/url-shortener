@@ -7,6 +7,7 @@ import com.example.url_shortener.exception.UrlNotFoundException;
 import com.example.url_shortener.repository.UrlRepository;
 import org.springframework.stereotype.Service;
 import com.example.url_shortener.exception.UrlNotFoundException;
+import org.springframework.cache.annotation.Cacheable;
 
 
 import java.net.URL;
@@ -42,17 +43,22 @@ public class UrlService {
         url.setClickCount(0L);
         return urlRepository.save(url);
     }
+
     public Url getByShortCode(String shortCode){
-        Url url =  urlRepository.findByShortCode(shortCode).orElseThrow(() ->
-                new UrlNotFoundException("Short URL Not Found"));
+        Url url =  getCachedUrl(shortCode);
         url.setClickCount(url.getClickCount()+1);
         if(url.getExpiresAt() != null && LocalDateTime.now().isAfter(url.getExpiresAt())){
             throw new UrlExpiredException("Short URL has expired");
         }
         return urlRepository.save(url);
     }
+
     public UrlStatsResponse getUrlStats(String shortCode){
         Url url = urlRepository.findByShortCode(shortCode).orElseThrow(() -> new UrlNotFoundException("Short URL Not Found"));
         return new UrlStatsResponse(url.getOriginalUrl(),url.getShortCode(),url.getClickCount(),url.getCreatedAt(),url.getExpiresAt());
+    }
+    @Cacheable(value = "urls",key="#shortCode")
+    public Url getCachedUrl(String shortCode){
+        return urlRepository.findByShortCode(shortCode).orElseThrow(() -> new UrlNotFoundException("Short URL Not Found"));
     }
 }
