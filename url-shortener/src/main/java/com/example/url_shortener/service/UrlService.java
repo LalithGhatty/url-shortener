@@ -3,11 +3,15 @@ package com.example.url_shortener.service;
 import com.example.url_shortener.dto.UrlStatsResponse;
 import com.example.url_shortener.entity.Url;
 import com.example.url_shortener.exception.UrlExpiredException;
-import com.example.url_shortener.exception.UrlNotFoundException;
+
 import com.example.url_shortener.repository.UrlRepository;
 import org.springframework.stereotype.Service;
 import com.example.url_shortener.exception.UrlNotFoundException;
-import org.springframework.cache.annotation.Cacheable;
+
+import com.example.url_shortener.service.CachedUrlService;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.transaction.annotation.Transactional;
+
 
 
 import java.net.URL;
@@ -18,9 +22,11 @@ import java.util.UUID;
 @Service
 public class UrlService {
     private final UrlRepository urlRepository;
+    private final CachedUrlService cachedUrlService;
 
-    public UrlService(UrlRepository urlRepository) {
+    public UrlService(UrlRepository urlRepository,CachedUrlService cachedUrlService) {
         this.urlRepository = urlRepository;
+        this.cachedUrlService = cachedUrlService;
     }
 
     private String generateShortCode() {
@@ -44,21 +50,25 @@ public class UrlService {
         return urlRepository.save(url);
     }
 
-    public Url getByShortCode(String shortCode){
-        Url url =  getCachedUrl(shortCode);
-        url.setClickCount(url.getClickCount()+1);
-        if(url.getExpiresAt() != null && LocalDateTime.now().isAfter(url.getExpiresAt())){
+    @CachePut(value = "urls", key = "#shortCode")
+    @Transactional
+    public Url getByShortCode(String shortCode) {
+
+        Url url = cachedUrlService.getCachedUrl(shortCode);
+
+        if (url.getExpiresAt() != null &&
+                LocalDateTime.now().isAfter(url.getExpiresAt())) {
             throw new UrlExpiredException("Short URL has expired");
         }
-        return urlRepository.save(url);
-    }
 
+        urlRepository.incrementClickCount(url.getId());
+
+        return urlRepository.findById(url.getId())
+                .orElseThrow(() ->
+                        new UrlNotFoundException("Short URL Not Found"));
+    }
     public UrlStatsResponse getUrlStats(String shortCode){
         Url url = urlRepository.findByShortCode(shortCode).orElseThrow(() -> new UrlNotFoundException("Short URL Not Found"));
         return new UrlStatsResponse(url.getOriginalUrl(),url.getShortCode(),url.getClickCount(),url.getCreatedAt(),url.getExpiresAt());
-    }
-    @Cacheable(value = "urls",key="#shortCode")
-    public Url getCachedUrl(String shortCode){
-        return urlRepository.findByShortCode(shortCode).orElseThrow(() -> new UrlNotFoundException("Short URL Not Found"));
     }
 }
